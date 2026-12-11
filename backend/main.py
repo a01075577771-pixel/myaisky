@@ -1,14 +1,17 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import os
 
 import requests
+from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend import database
+
+load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
@@ -21,9 +24,9 @@ database.init_db()
 DASHBOARD_HTML = (FRONTEND_DIR / "templates" / "dashboard.html").read_text(encoding="utf-8")
 
 # 기상청(KMA) 초단기실황조회 API - https://www.data.go.kr/data/15084084/openapi.do
-KMA_API_KEY = os.getenv("KMA_API_KEY", "")
-KMA_BASE_URL = "http://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst"
-DEFAULT_NX = os.getenv("KMA_NX", "60")  # 서울 종로구 기준 격자
+KMA_SERVICE_KEY = os.getenv("KMA_SERVICE_KEY", "")
+KMA_BASE_URL = "https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst"
+DEFAULT_NX = os.getenv("KMA_NX", "55")  # 서울 기준 격자
 DEFAULT_NY = os.getenv("KMA_NY", "127")
 
 
@@ -38,15 +41,18 @@ def get_mock_weather() -> dict:
 
 
 def fetch_kma_weather(nx: str = DEFAULT_NX, ny: str = DEFAULT_NY) -> dict | None:
-    """기상청 초단기실황 API 연동 초안. API 키가 없거나 요청이 실패하면 None을 반환한다."""
-    if not KMA_API_KEY:
+    """기상청 초단기실황 API 연동. API 키가 없거나 요청이 실패하면 None을 반환한다."""
+    if not KMA_SERVICE_KEY:
         return None
 
-    base_date = datetime.now().strftime("%Y%m%d")
-    base_time = datetime.now().strftime("%H00")
+    now = datetime.now()
+    # 초단기실황은 매시 40분에 생성되므로, 그 전이면 직전 시각 데이터를 요청한다.
+    base_dt = now - timedelta(hours=1) if now.minute < 40 else now
+    base_date = base_dt.strftime("%Y%m%d")
+    base_time = base_dt.strftime("%H00")
 
     params = {
-        "serviceKey": KMA_API_KEY,
+        "serviceKey": KMA_SERVICE_KEY,
         "numOfRows": "10",
         "pageNo": "1",
         "dataType": "JSON",

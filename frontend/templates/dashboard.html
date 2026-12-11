@@ -171,17 +171,21 @@ function addLog(message, level) {
   list.prepend(line);
 }
 
+const SOURCE_LABEL = { kma: '기상청 실측', mock: '샘플(Mock)' };
+
 async function syncWeather() {
   try {
     const res = await fetch('/api/weather');
     const data = await res.json();
-    document.getElementById('temp-display').textContent = data.temperature + '℃';
+    const temp = Number(data.temperature).toFixed(1);
+    const sourceLabel = SOURCE_LABEL[data.source] || data.source;
+    document.getElementById('temp-display').textContent = temp + '℃';
     document.getElementById('condition-display').textContent = data.condition;
-    document.getElementById('stat-temp').textContent = data.temperature + '℃';
+    document.getElementById('stat-temp').textContent = temp + '℃';
     document.getElementById('stat-humidity').textContent = data.humidity + '%';
-    document.getElementById('stat-source').textContent = data.source;
+    document.getElementById('stat-source').textContent = sourceLabel;
     document.getElementById('stat-sync').textContent = new Date().toLocaleTimeString();
-    addLog('기상 데이터 동기화 성공 (source: ' + data.source + ')', 'ok');
+    addLog('기상 데이터 동기화 성공 (' + sourceLabel + ')', 'ok');
   } catch (err) {
     addLog('기상 데이터 동기화 실패: ' + err, 'warn');
   }
