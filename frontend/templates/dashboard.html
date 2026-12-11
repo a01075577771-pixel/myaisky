@@ -41,7 +41,7 @@
   }
   .stats-row {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
     gap: 16px;
     margin-bottom: 20px;
   }
@@ -114,14 +114,17 @@
   <header class="card">
     <div>
       <h1>myAISky</h1>
-      <p>AI Weather &amp; Agent Monitoring Dashboard</p>
+      <p>AI Weather &amp; Agent Monitoring Dashboard · <span id="location-label">--</span> 기준</p>
     </div>
     <span class="badge">24/7 Sandbox Active</span>
   </header>
 
   <div class="card stats-row">
+    <div class="stat-box"><div class="value" id="stat-location">--</div><div class="label">지역</div></div>
     <div class="stat-box"><div class="value" id="stat-temp">--</div><div class="label">현재 기온</div></div>
     <div class="stat-box"><div class="value" id="stat-humidity">--</div><div class="label">습도</div></div>
+    <div class="stat-box"><div class="value" id="stat-wind">--</div><div class="label">풍속</div></div>
+    <div class="stat-box"><div class="value" id="stat-precip">--</div><div class="label">강수</div></div>
     <div class="stat-box"><div class="value" id="stat-source">--</div><div class="label">데이터 소스</div></div>
     <div class="stat-box"><div class="value" id="stat-sync">--</div><div class="label">마지막 동기화</div></div>
   </div>
@@ -171,7 +174,7 @@ function addLog(message, level) {
   list.prepend(line);
 }
 
-const SOURCE_LABEL = { kma: '기상청 실측', mock: '샘플(Mock)' };
+const SOURCE_LABEL = { kma: 'Korea Meteorological Administration (KMA)', mock: '샘플(Mock)' };
 
 async function syncWeather() {
   try {
@@ -179,10 +182,17 @@ async function syncWeather() {
     const data = await res.json();
     const temp = Number(data.temperature).toFixed(1);
     const sourceLabel = SOURCE_LABEL[data.source] || data.source;
+    const location = data.location || '--';
+    const wind = data.wind_speed != null ? data.wind_speed + ' m/s' : '--';
+    const precip = data.precipitation || '--';
     document.getElementById('temp-display').textContent = temp + '℃';
     document.getElementById('condition-display').textContent = data.condition;
+    document.getElementById('location-label').textContent = location;
+    document.getElementById('stat-location').textContent = location;
     document.getElementById('stat-temp').textContent = temp + '℃';
     document.getElementById('stat-humidity').textContent = data.humidity + '%';
+    document.getElementById('stat-wind').textContent = wind;
+    document.getElementById('stat-precip').textContent = precip;
     document.getElementById('stat-source').textContent = sourceLabel;
     document.getElementById('stat-sync').textContent = new Date().toLocaleTimeString();
     addLog('기상 데이터 동기화 성공 (' + sourceLabel + ')', 'ok');

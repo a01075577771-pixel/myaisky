@@ -4,3 +4,5 @@ __pycache__/
 venv/
 backend/weather_logs.db
 .env
+run_stdout.log
+run_stderr.log

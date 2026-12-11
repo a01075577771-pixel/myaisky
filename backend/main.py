@@ -28,6 +28,7 @@ KMA_SERVICE_KEY = os.getenv("KMA_SERVICE_KEY", "")
 KMA_BASE_URL = "https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst"
 DEFAULT_NX = os.getenv("KMA_NX", "55")  # 서울 기준 격자
 DEFAULT_NY = os.getenv("KMA_NY", "127")
+LOCATION_NAME = os.getenv("KMA_LOCATION_NAME", "서울")  # nx/ny가 가리키는 지역 이름(표시용)
 
 
 def get_mock_weather() -> dict:
@@ -35,6 +36,9 @@ def get_mock_weather() -> dict:
         "temperature": 18.5,
         "condition": "맑음",
         "humidity": 55,
+        "wind_speed": 2.1,
+        "precipitation": "강수없음",
+        "location": LOCATION_NAME,
         "source": "mock",
         "timestamp": datetime.now().isoformat(),
     }
@@ -74,6 +78,8 @@ def fetch_kma_weather(nx: str = DEFAULT_NX, ny: str = DEFAULT_NY) -> dict | None
     temperature = None
     humidity = None
     pty_code = None
+    wind_speed = None
+    precipitation = None
 
     for entry in items:
         category = entry.get("category")
@@ -84,6 +90,10 @@ def fetch_kma_weather(nx: str = DEFAULT_NX, ny: str = DEFAULT_NY) -> dict | None
             humidity = value
         elif category == "PTY":
             pty_code = value
+        elif category == "WSD":
+            wind_speed = value
+        elif category == "RN1":
+            precipitation = value
 
     if temperature is None or humidity is None:
         return None
@@ -96,9 +106,21 @@ def fetch_kma_weather(nx: str = DEFAULT_NX, ny: str = DEFAULT_NY) -> dict | None
             "temperature": float(temperature),
             "humidity": int(float(humidity)),
             "condition": condition,
+            "wind_speed": float(wind_speed) if wind_speed is not None else None,
+            "precipitation": format_precipitation(precipitation),
+            "location": LOCATION_NAME,
         }
     except (TypeError, ValueError):
         return None
+
+
+def format_precipitation(value: str | None) -> str:
+    if value in (None, "", "강수없음"):
+        return "강수없음"
+    try:
+        return "강수없음" if float(value) <= 0 else f"{value}mm"
+    except ValueError:
+        return value
 
 
 def get_current_weather() -> dict:
